@@ -9,6 +9,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
@@ -26,6 +27,7 @@ public class RealtimeValueService {
         t.setDaemon(true);
         return t;
     });
+    private final AtomicBoolean tickPending = new AtomicBoolean(false);
     private volatile boolean running = false;
 
     private static final double DEFAULT_UPDATE_PROBABILITY = 0.10; // update ~10% of rows per tick to reduce churn
@@ -55,32 +57,42 @@ public class RealtimeValueService {
     }
 
     private void tick(Consumer<Set<String>> onTick) {
-        if (!running || rows.isEmpty()) {
+        if (!running) {
             return;
         }
-        // Do selection and value generation off the FX thread
-        List<Update> updates = new ArrayList<>();
-        int updated = 0;
-        for (DataRow row : rows) {
-            if (ThreadLocalRandom.current().nextDouble() > updateProbability) {
-                continue;
-            }
-            updates.add(new Update(row, ThreadLocalRandom.current().nextDouble(0, 100)));
-            updated++;
-        }
-        if (updated == 0 && !rows.isEmpty()) {
-            DataRow row = rows.get(ThreadLocalRandom.current().nextInt(rows.size()));
-            updates.add(new Update(row, ThreadLocalRandom.current().nextDouble(0, 100)));
+        if (!tickPending.compareAndSet(false, true)) {
+            return; // skip if a previous tick is still applying on FX thread
         }
 
         Platform.runLater(() -> {
-            Set<String> touched = new HashSet<>();
-            for (Update u : updates) {
-                u.row().updateRealtime(u.newValue());
-                touched.add(u.row().getId());
-            }
-            if (onTick != null && !touched.isEmpty()) {
-                onTick.accept(touched);
+            try {
+                if (!running || rows.isEmpty()) {
+                    return;
+                }
+                List<Update> updates = new ArrayList<>();
+                int updated = 0;
+                for (DataRow row : rows) {
+                    if (ThreadLocalRandom.current().nextDouble() > updateProbability) {
+                        continue;
+                    }
+                    updates.add(new Update(row, ThreadLocalRandom.current().nextDouble(0, 100)));
+                    updated++;
+                }
+                if (updated == 0 && !rows.isEmpty()) {
+                    DataRow row = rows.get(ThreadLocalRandom.current().nextInt(rows.size()));
+                    updates.add(new Update(row, ThreadLocalRandom.current().nextDouble(0, 100)));
+                }
+
+                Set<String> touched = new HashSet<>();
+                for (Update u : updates) {
+                    u.row().updateRealtime(u.newValue());
+                    touched.add(u.row().getId());
+                }
+                if (onTick != null && !touched.isEmpty()) {
+                    onTick.accept(touched);
+                }
+            } finally {
+                tickPending.set(false);
             }
         });
     }
