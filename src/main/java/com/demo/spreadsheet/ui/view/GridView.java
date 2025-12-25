@@ -44,6 +44,7 @@ public class GridView {
     private boolean activeDescending;
     private boolean conditionalFormattingEnabled = true;
     private boolean lastConditionalFormatting = true;
+    private long lastRefreshNanos = 0L;
 
     public GridView(List<ColumnSpec> columnSpecs, Consumer<SortCommand> onSort, Consumer<ColumnFilterChange> onFilter) {
         Objects.requireNonNull(columnSpecs, "columnSpecs");
@@ -73,7 +74,13 @@ public class GridView {
             highlightedIds.addAll(idsToHighlight);
         }
         this.conditionalFormattingEnabled = conditionalFormatting;
-        tableView.refresh();
+        boolean formattingChanged = conditionalFormatting != lastConditionalFormatting;
+        long now = System.nanoTime();
+        boolean throttleExpired = (now - lastRefreshNanos) > 200_000_000L; // 200ms
+        if (formattingChanged || throttleExpired || !highlightedIds.isEmpty()) {
+            tableView.refresh();
+            lastRefreshNanos = now;
+        }
         lastConditionalFormatting = conditionalFormatting;
     }
 
