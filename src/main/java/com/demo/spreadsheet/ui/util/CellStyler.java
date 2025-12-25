@@ -24,7 +24,7 @@ public final class CellStyler {
         if (spec == null || row == null || highlightedIds == null) {
             return "";
         }
-        if (!"RT".equalsIgnoreCase(spec.getId())) {
+        if (!"RT".equalsIgnoreCase(spec.id())) {
             return "";
         }
         if (!highlightedIds.contains(row.getId())) {

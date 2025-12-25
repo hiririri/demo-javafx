@@ -1,7 +1,7 @@
 package com.demo.spreadsheet.ui.view;
 
 import com.demo.spreadsheet.model.ColumnSpec;
-import com.demo.spreadsheet.model.ColumnSpec.Kind;
+import com.demo.spreadsheet.model.ColumnSpec.DataType;
 import com.demo.spreadsheet.model.DataRow;
 import com.demo.spreadsheet.ui.state.ColumnFilterChange;
 import com.demo.spreadsheet.ui.state.SortCommand;
@@ -89,7 +89,7 @@ public class GridView {
         headerButtons.clear();
         filterFields.clear();
         for (ColumnSpec spec : specs) {
-            Button headerBtn = new Button(spec.getHeader());
+            Button headerBtn = new Button(spec.header());
             headerBtn.setMaxWidth(Double.MAX_VALUE);
             TextField filterField = new TextField();
             filterField.setPromptText("Filtre");
@@ -99,13 +99,13 @@ public class GridView {
             col.setText(null);
             VBox headerBox = new VBox(2, headerBtn, filterField);
             col.setGraphic(headerBox);
-            col.setPrefWidth(spec.getPrefWidth());
+            col.setPrefWidth(spec.prefWidth());
             col.setSortable(true);
             col.setUserData(spec);
             col.visibleProperty().bindBidirectional(spec.visibleProperty());
             col.setCellValueFactory(cellData -> {
                 DataRow row = cellData.getValue();
-                Object value = row == null ? null : spec.getExtractor().apply(row);
+                Object value = row == null ? null : spec.extractor().apply(row);
                 if (value instanceof ObservableValue<?> observable) {
                     @SuppressWarnings("unchecked")
                     ObservableValue<Object> ov = (ObservableValue<Object>) observable;
@@ -154,7 +154,7 @@ public class GridView {
             }
 
             private void applyText(ColumnSpec spec, Object value) {
-                if (spec.getKind() == Kind.NUMBER) {
+                if (spec.dataType() == DataType.NUMBER) {
                     double v = toDouble(value);
                     setText(Double.isFinite(v) ? String.format(Locale.US, "%.2f", v) : "");
                     getStyleClass().add("cell-number");
@@ -171,8 +171,8 @@ public class GridView {
                 getStyleClass().add("row-" + row.getType().toLowerCase(Locale.ROOT));
 
                 String typeStyle = CellStyler.typeBackground(row.getType(), conditionalFormattingEnabled);
-                String numericStyle = (spec.getKind() == Kind.NUMBER)
-                        ? CellStyler.numericBand(toDouble(spec.getExtractor().apply(row)), conditionalFormattingEnabled)
+                String numericStyle = (spec.dataType() == DataType.NUMBER)
+                        ? CellStyler.numericBand(toDouble(spec.extractor().apply(row)), conditionalFormattingEnabled)
                         : "";
                 String blink = CellStyler.realtimeBlink(spec, row, highlightedIds);
 
@@ -236,7 +236,7 @@ public class GridView {
         headerButtons.forEach((colSpec, btn) -> {
             boolean isActive = spec != null && spec.equals(colSpec);
             String arrow = isActive ? (descending ? " ▼" : " ▲") : "";
-            btn.setText(colSpec.getHeader() + arrow);
+            btn.setText(colSpec.header() + arrow);
             if (isActive) {
                 btn.setStyle("-fx-background-color: -fx-accent; -fx-text-fill: white; -fx-font-weight: bold;");
             } else {

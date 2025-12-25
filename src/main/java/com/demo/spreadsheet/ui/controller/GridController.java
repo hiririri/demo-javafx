@@ -1,7 +1,7 @@
 package com.demo.spreadsheet.ui.controller;
 
 import com.demo.spreadsheet.model.ColumnSpec;
-import com.demo.spreadsheet.model.ColumnSpec.Kind;
+import com.demo.spreadsheet.model.ColumnSpec.DataType;
 import com.demo.spreadsheet.model.DataRow;
 import com.demo.spreadsheet.ui.state.ColumnFilterChange;
 import com.demo.spreadsheet.ui.state.FilterState;
@@ -107,7 +107,7 @@ public class GridController {
         if (change == null || change.column() == null) {
             return;
         }
-        gridState.getColumnFilters().put(change.column().getId(), change.text().toLowerCase(Locale.ROOT));
+        gridState.getColumnFilters().put(change.column().id(), change.text().toLowerCase(Locale.ROOT));
         applyFilters();
     }
 
@@ -125,12 +125,12 @@ public class GridController {
 
     private List<ColumnSpec> buildColumns() {
         List<ColumnSpec> specs = new ArrayList<>();
-        specs.add(new ColumnSpec("ID", "ID", 90, Kind.TEXT, DataRow::idProperty));
-        specs.add(new ColumnSpec("NAME", "Nom", 180, Kind.TEXT, DataRow::nameProperty));
-        specs.add(new ColumnSpec("TYPE", "Type", 90, Kind.TEXT, DataRow::typeProperty));
-        specs.add(new ColumnSpec("VALUE_A", "Valeur A", 120, Kind.NUMBER, DataRow::valueAProperty));
-        specs.add(new ColumnSpec("VALUE_B", "Valeur B", 120, Kind.NUMBER, DataRow::valueBProperty));
-        specs.add(new ColumnSpec("RT", "Temps réel", 110, Kind.NUMBER, DataRow::realtimeProperty));
+        specs.add(new ColumnSpec("ID", "ID", 90, DataType.TEXT, DataRow::idProperty));
+        specs.add(new ColumnSpec("NAME", "Nom", 180, DataType.TEXT, DataRow::nameProperty));
+        specs.add(new ColumnSpec("TYPE", "Type", 90, DataType.TEXT, DataRow::typeProperty));
+        specs.add(new ColumnSpec("VALUE_A", "Valeur A", 120, DataType.NUMBER, DataRow::valueAProperty));
+        specs.add(new ColumnSpec("VALUE_B", "Valeur B", 120, DataType.NUMBER, DataRow::valueBProperty));
+        specs.add(new ColumnSpec("RT", "Temps réel", 110, DataType.NUMBER, DataRow::realtimeProperty));
         return specs;
     }
 
@@ -142,7 +142,7 @@ public class GridController {
     }
 
     private SortKey mapColumnToSortKey(ColumnSpec spec) {
-        return switch (spec.getId()) {
+        return switch (spec.id()) {
             case "ID" -> SortKey.ID;
             case "NAME" -> SortKey.NAME;
             case "TYPE" -> SortKey.TYPE;

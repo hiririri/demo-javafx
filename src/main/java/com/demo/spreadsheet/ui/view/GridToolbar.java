@@ -105,7 +105,7 @@ public class GridToolbar {
     private void buildColumnsMenu() {
         columnsMenu.getItems().clear();
         for (ColumnSpec spec : columnSpecs) {
-            CheckMenuItem item = new CheckMenuItem(spec.getHeader());
+            CheckMenuItem item = new CheckMenuItem(spec.header());
             item.selectedProperty().bindBidirectional(spec.visibleProperty());
             item.setOnAction(e -> onStateChanged.accept(state));
             columnsMenu.getItems().add(item);
