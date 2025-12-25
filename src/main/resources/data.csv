@@ -1,0 +1,16 @@
+ID;NAME;TYPE;VALUE_A;VALUE_B;RT
+R001;Alpha Product;TypeA;125.50;89.25;45.0
+R002;Beta Service;TypeB;340.00;156.75;62.3
+R003;Gamma Item;TypeA;78.90;234.10;28.5
+R004;Delta Widget;TypeC;560.25;45.00;15.2
+R005;Epsilon Tool;TypeB;210.75;178.50;88.7
+R006;Zeta Component;TypeA;95.00;312.80;55.0
+R007;Eta Module;TypeC;445.60;67.25;72.1
+R008;Theta Unit;TypeB;180.30;290.40;33.8
+R009;Iota System;TypeA;620.00;123.90;91.5
+R010;Kappa Device;TypeC;275.45;445.20;8.4
+R011;Lambda Part;TypeB;390.80;78.60;50.0
+R012;Mu Assembly;TypeA;155.25;567.30;42.6
+R013;Nu Package;TypeC;480.00;234.50;76.3
+R014;Xi Bundle;TypeB;225.70;89.10;19.8
+R015;Omicron Set;TypeA;310.40;156.00;85.2
