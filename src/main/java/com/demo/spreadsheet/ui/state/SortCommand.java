@@ -1,4 +1,4 @@
-package com.demo.spreadsheet.ui;
+package com.demo.spreadsheet.ui.state;
 
 import com.demo.spreadsheet.model.ColumnSpec;
 

@@ -1,12 +1,19 @@
-package com.demo.spreadsheet.ui;
+package com.demo.spreadsheet.ui.controller;
 
 import com.demo.spreadsheet.model.ColumnSpec;
 import com.demo.spreadsheet.model.ColumnSpec.Kind;
 import com.demo.spreadsheet.model.DataRow;
+import com.demo.spreadsheet.ui.state.ColumnFilterChange;
+import com.demo.spreadsheet.ui.state.FilterState;
+import com.demo.spreadsheet.ui.state.GridState;
+import com.demo.spreadsheet.ui.state.SortCommand;
+import com.demo.spreadsheet.ui.state.SortKey;
+import com.demo.spreadsheet.ui.service.GridFilterService;
+import com.demo.spreadsheet.ui.view.GridToolbar;
+import com.demo.spreadsheet.ui.view.GridView;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -22,26 +29,27 @@ import javafx.scene.layout.BorderPane;
 import javafx.util.Duration;
 
 /**
- * Presentation/controller layer for the spreadsheet POC.
+ * Controller orchestrates state, filters, sorting and delegates rendering to GridView.
  */
-public class SpreadsheetPresenter {
+public class GridController {
     private final FilteredList<DataRow> filteredData;
     private final List<ColumnSpec> columnSpecs;
-    private final java.util.Map<String, String> columnFilters = new HashMap<>();
     private final BorderPane root = new BorderPane();
-    private final TableView2Renderer tableRenderer;
+    private final GridView gridView;
     private final Set<String> highlightedIds = new HashSet<>();
+    private final GridState gridState = new GridState();
+    private final GridFilterService filterService = new GridFilterService();
     private FilterState state = FilterState.defaults();
-    private SpreadsheetToolbar toolbar;
+    private GridToolbar toolbar;
     private Comparator<DataRow> activeComparator = SortKey.ID.comparator();
 
-    public SpreadsheetPresenter(ObservableList<DataRow> masterData) {
+    public GridController(ObservableList<DataRow> masterData) {
         this.filteredData = new FilteredList<>(masterData, row -> true);
         this.columnSpecs = buildColumns();
-        this.tableRenderer = new TableView2Renderer(columnSpecs, this::onColumnSortRequested, this::onColumnFilterChanged);
+        this.gridView = new GridView(columnSpecs, this::onColumnSortRequested, this::onColumnFilterChanged);
         buildUi();
         rebuildGrid(Collections.emptySet());
-        tableRenderer.setSortIndicator(mapSortKeyToColumn(state.sortKey()), state.sortDescending());
+        gridView.setSortIndicator(mapSortKeyToColumn(state.sortKey()), state.sortDescending());
     }
 
     public Parent getView() {
@@ -66,9 +74,9 @@ public class SpreadsheetPresenter {
 
     private void buildUi() {
         root.setPadding(new Insets(8));
-        this.toolbar = new SpreadsheetToolbar(columnSpecs, this::onStateChanged, this::resetColumns);
+        this.toolbar = new GridToolbar(columnSpecs, this::onStateChanged, this::resetColumns);
         root.setTop(toolbar.getView());
-        root.setCenter(tableRenderer.getView());
+        root.setCenter(gridView.getView());
     }
 
     private void onStateChanged(FilterState newState) {
@@ -96,19 +104,18 @@ public class SpreadsheetPresenter {
         if (change == null || change.column() == null) {
             return;
         }
-        columnFilters.put(change.column().getId(), change.text().toLowerCase(Locale.ROOT));
+        gridState.getColumnFilters().put(change.column().getId(), change.text().toLowerCase(Locale.ROOT));
         applyFilters();
     }
 
     private void applyFilters() {
         String selectedType = state.typeFilter();
-        filteredData.setPredicate(row -> {
-            boolean matchesText = matchesAllColumnFilters(row);
-            boolean matchesType = selectedType == null
-                    || "Tous".equals(selectedType)
-                    || selectedType.equalsIgnoreCase(row.getType());
-            return matchesText && matchesType;
-        });
+        gridState.setTypeFilter(selectedType);
+        gridState.setConditionalFormatting(state.conditionalFormatting());
+        gridState.setSortKey(state.sortKey());
+        gridState.setSortDescending(state.sortDescending());
+
+        filteredData.setPredicate(filterService.buildPredicate(gridState));
         rebuildGrid(Collections.emptySet());
     }
 
@@ -136,33 +143,10 @@ public class SpreadsheetPresenter {
             Collections.reverse(rowsSnapshot);
         }
 
-        tableRenderer.refresh(rowsSnapshot, idsToHighlight, state.conditionalFormatting());
+        gridView.refresh(rowsSnapshot, idsToHighlight, state.conditionalFormatting());
         ColumnSpec activeSpec = mapSortKeyToColumn(state.sortKey());
-        tableRenderer.setSortIndicator(activeSpec, state.sortDescending());
+        gridView.setSortIndicator(activeSpec, state.sortDescending());
         toolbar.setRowCount(rowsSnapshot.size());
-    }
-
-    private boolean matchesAllColumnFilters(DataRow row) {
-        for (var entry : columnFilters.entrySet()) {
-            String colId = entry.getKey();
-            String filter = entry.getValue();
-            if (filter == null || filter.isEmpty()) {
-                continue;
-            }
-            String value = switch (colId) {
-                case "ID" -> row.getId();
-                case "NAME" -> row.getName();
-                case "TYPE" -> row.getType();
-                case "VALUE_A" -> String.valueOf(row.getValueA());
-                case "VALUE_B" -> String.valueOf(row.getValueB());
-                case "RT" -> String.valueOf(row.getRealtime());
-                default -> "";
-            };
-            if (value == null || !value.toLowerCase(Locale.ROOT).contains(filter)) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private SortKey mapColumnToSortKey(ColumnSpec spec) {

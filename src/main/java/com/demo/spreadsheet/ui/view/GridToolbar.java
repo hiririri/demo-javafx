@@ -1,6 +1,8 @@
-package com.demo.spreadsheet.ui;
+package com.demo.spreadsheet.ui.view;
 
 import com.demo.spreadsheet.model.ColumnSpec;
+import com.demo.spreadsheet.ui.state.FilterState;
+import com.demo.spreadsheet.ui.state.SortKey;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -18,9 +20,9 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 
 /**
- * Builds and manages the toolbar UI. Emits filter state changes to the presenter.
+ * Builds and manages the toolbar UI. Emits filter state changes to the controller.
  */
-public class SpreadsheetToolbar {
+public class GridToolbar {
     private final List<ColumnSpec> columnSpecs;
     private final Consumer<FilterState> onStateChanged;
     private final Runnable onReset;
@@ -32,9 +34,9 @@ public class SpreadsheetToolbar {
     private final Label statusLabel = new Label();
     private final HBox view;
 
-    public SpreadsheetToolbar(List<ColumnSpec> columnSpecs,
-                              Consumer<FilterState> onStateChanged,
-                              Runnable onReset) {
+    public GridToolbar(List<ColumnSpec> columnSpecs,
+                       Consumer<FilterState> onStateChanged,
+                       Runnable onReset) {
         this.columnSpecs = Objects.requireNonNull(columnSpecs);
         this.onStateChanged = Objects.requireNonNull(onStateChanged);
         this.onReset = Objects.requireNonNull(onReset);

@@ -1,8 +1,11 @@
-package com.demo.spreadsheet.ui;
+package com.demo.spreadsheet.ui.view;
 
 import com.demo.spreadsheet.model.ColumnSpec;
 import com.demo.spreadsheet.model.ColumnSpec.Kind;
 import com.demo.spreadsheet.model.DataRow;
+import com.demo.spreadsheet.ui.state.ColumnFilterChange;
+import com.demo.spreadsheet.ui.state.SortCommand;
+import com.demo.spreadsheet.ui.util.CellStyler;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,9 +24,9 @@ import org.controlsfx.control.tableview2.TableColumn2;
 import org.controlsfx.control.tableview2.TableView2;
 
 /**
- * Renders data into a ControlsFX TableView2 (supports column reordering and fixed columns).
+ * View wrapper around TableView2: builds columns, headers (sort buttons + filters) and styling.
  */
-public class TableView2Renderer {
+public class GridView {
     private static final String[] STYLE_TAGS = new String[]{
             "cell-number", "cell-text", "row-even", "row-odd",
             "row-typea", "row-typeb", "row-typec",
@@ -40,7 +43,7 @@ public class TableView2Renderer {
     private boolean activeDescending;
     private boolean conditionalFormattingEnabled = true;
 
-    public TableView2Renderer(List<ColumnSpec> columnSpecs, Consumer<SortCommand> onSort, Consumer<ColumnFilterChange> onFilter) {
+    public GridView(List<ColumnSpec> columnSpecs, Consumer<SortCommand> onSort, Consumer<ColumnFilterChange> onFilter) {
         Objects.requireNonNull(columnSpecs, "columnSpecs");
         this.onSort = onSort;
         this.onFilter = onFilter;
@@ -55,9 +58,6 @@ public class TableView2Renderer {
         return tableView;
     }
 
-    /**
-     * Updates the displayed rows and highlight state.
-     */
     public void refresh(List<DataRow> rows, Set<String> idsToHighlight, boolean conditionalFormatting) {
         highlightedIds.clear();
         if (idsToHighlight != null) {
@@ -65,7 +65,7 @@ public class TableView2Renderer {
         }
         this.conditionalFormattingEnabled = conditionalFormatting;
         tableView.setItems(FXCollections.observableArrayList(rows));
-        tableView.refresh(); // force redraw so realtime values show even when not selected
+        tableView.refresh();
     }
 
     private void buildColumns(List<ColumnSpec> specs) {
@@ -80,11 +80,11 @@ public class TableView2Renderer {
             VBox.setVgrow(filterField, Priority.NEVER);
 
             TableColumn2<DataRow, Object> col = new TableColumn2<>();
-            col.setText(null); // using graphic instead
+            col.setText(null);
             VBox headerBox = new VBox(2, headerBtn, filterField);
             col.setGraphic(headerBox);
             col.setPrefWidth(spec.getPrefWidth());
-            col.setSortable(true); // allow header click; real sort delegated via sortPolicy
+            col.setSortable(true);
             col.setUserData(spec);
             col.visibleProperty().bindBidirectional(spec.visibleProperty());
             col.setCellValueFactory(cellData -> {
@@ -137,15 +137,6 @@ public class TableView2Renderer {
                     double v = toDouble(value);
                     setText(Double.isFinite(v) ? String.format(Locale.US, "%.2f", v) : "");
                     getStyleClass().add("cell-number");
-                    if (conditionalFormattingEnabled && Double.isFinite(v)) {
-                        if (v >= 80) {
-                            getStyleClass().add("value-high");
-                        } else if (v >= 50) {
-                            getStyleClass().add("value-mid");
-                        } else {
-                            getStyleClass().add("value-low");
-                        }
-                    }
                 } else {
                     setText(value == null ? "" : Objects.toString(value, ""));
                     getStyleClass().add("cell-text");
@@ -156,20 +147,22 @@ public class TableView2Renderer {
                 int index = getIndex();
                 getStyleClass().add((index % 2 == 0) ? "row-even" : "row-odd");
 
-                String typeClass = "row-" + row.getType().toLowerCase(Locale.ROOT);
-                getStyleClass().add(typeClass);
+                getStyleClass().add("row-" + row.getType().toLowerCase(Locale.ROOT));
 
-                String baseStyle = styleForType(row.getType());
-                if (!baseStyle.isEmpty()) {
-                    setStyle(baseStyle);
-                }
+                String typeStyle = CellStyler.typeBackground(row.getType(), conditionalFormattingEnabled);
+                String numericStyle = (spec.getKind() == Kind.NUMBER)
+                        ? CellStyler.numericBand(toDouble(spec.getExtractor().apply(row)), conditionalFormattingEnabled)
+                        : "";
+                String blink = CellStyler.realtimeBlink(spec, row, highlightedIds);
 
-                if (isRealtimeColumn(spec) && highlightedIds.contains(row.getId())) {
-                    setStyle("-fx-background-color: #fff4ce; -fx-border-color: #ffb900; -fx-border-width: 0 0 0 2px;");
+                String style = CellStyler.concatStyles(typeStyle, numericStyle);
+                if (!blink.isEmpty()) {
+                    style = blink;
                 } else if (highlightedIds.contains(row.getId())) {
-                    String base = getStyle();
-                    setStyle(base + (base.isEmpty() ? "" : " ")
-                            + "-fx-border-color: orange; -fx-border-width: 0 0 0 3px;");
+                    style = CellStyler.concatStyles(style, "-fx-border-color: orange; -fx-border-width: 0 0 0 3px;");
+                }
+                if (!style.isEmpty()) {
+                    setStyle(style);
                 }
             }
 
@@ -211,26 +204,9 @@ public class TableView2Renderer {
                 boolean desc = col.getSortType() == TableColumn.SortType.DESCENDING;
                 onSort.accept(new SortCommand(spec, desc));
             }
-            tv.getSortOrder().clear(); // we delegate sort to presenter
+            tv.getSortOrder().clear();
             return true;
         });
-    }
-
-    private boolean isRealtimeColumn(ColumnSpec spec) {
-        return spec != null && "RT".equalsIgnoreCase(spec.getId());
-    }
-
-    private String styleForType(String type) {
-        if (!conditionalFormattingEnabled || type == null) {
-            return "";
-        }
-        String t = type.toLowerCase(Locale.ROOT);
-        return switch (t) {
-            case "typea" -> "-fx-background-color: rgba(0,120,215,0.15);";
-            case "typeb" -> "-fx-background-color: rgba(156,39,176,0.15);";
-            case "typec" -> "-fx-background-color: rgba(0,150,136,0.15);";
-            default -> "";
-        };
     }
 
     public void setSortIndicator(ColumnSpec spec, boolean descending) {

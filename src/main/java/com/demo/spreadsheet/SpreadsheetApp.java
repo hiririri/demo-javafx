@@ -4,7 +4,7 @@ import com.demo.spreadsheet.model.DataRow;
 import com.demo.spreadsheet.service.CsvDataSource;
 import com.demo.spreadsheet.service.DataProvider;
 import com.demo.spreadsheet.service.RealtimeValueService;
-import com.demo.spreadsheet.ui.SpreadsheetPresenter;
+import com.demo.spreadsheet.ui.controller.GridController;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.net.URL;
@@ -26,15 +26,15 @@ public class SpreadsheetApp extends Application {
     public void start(Stage stage) throws Exception {
         ObservableList<DataRow> data = FXCollections.observableArrayList(loadRows());
 
-        SpreadsheetPresenter presenter = new SpreadsheetPresenter(data);
-        Scene scene = new Scene(presenter.getView(), 1200, 780);
+        GridController controller = new GridController(data);
+        Scene scene = new Scene(controller.getView(), 1200, 780);
         Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
 
         stage.setTitle("Spreadsheet POC - JavaFX");
         stage.setScene(scene);
         stage.show();
 
-        realtimeService = new RealtimeValueService(data, Duration.seconds(1.5), presenter::refreshGrid);
+        realtimeService = new RealtimeValueService(data, Duration.seconds(1.5), controller::refreshGrid);
         realtimeService.start();
     }
 

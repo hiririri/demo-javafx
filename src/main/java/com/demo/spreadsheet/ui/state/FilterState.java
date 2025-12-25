@@ -1,4 +1,4 @@
-package com.demo.spreadsheet.ui;
+package com.demo.spreadsheet.ui.state;
 
 /**
  * Immutable UI state for filters, tri et options de formatage.
