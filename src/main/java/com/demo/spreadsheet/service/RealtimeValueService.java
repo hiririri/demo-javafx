@@ -28,7 +28,7 @@ public class RealtimeValueService {
     });
     private volatile boolean running = false;
 
-    private static final double DEFAULT_UPDATE_PROBABILITY = 0.35; // update ~35% of rows per tick
+    private static final double DEFAULT_UPDATE_PROBABILITY = 0.10; // update ~10% of rows per tick to reduce churn
 
     public RealtimeValueService(ObservableList<DataRow> rows, Duration period, Consumer<Set<String>> onTick) {
         this(rows, period, DEFAULT_UPDATE_PROBABILITY, onTick);

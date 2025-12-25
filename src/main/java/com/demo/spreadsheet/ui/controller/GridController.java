@@ -69,7 +69,7 @@ public class GridController {
             javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(Duration.millis(650));
             pause.setOnFinished(e -> {
                 highlightedIds.clear();
-                rebuildGrid(Collections.emptySet());
+                gridView.refreshStyles(Collections.emptySet(), state.conditionalFormatting());
             });
             pause.play();
         }
@@ -125,12 +125,12 @@ public class GridController {
 
     private List<ColumnSpec> buildColumns() {
         List<ColumnSpec> specs = new ArrayList<>();
-        specs.add(new ColumnSpec("ID", "ID", 90, Kind.TEXT, DataRow::getId));
-        specs.add(new ColumnSpec("NAME", "Nom", 180, Kind.TEXT, DataRow::getName));
-        specs.add(new ColumnSpec("TYPE", "Type", 90, Kind.TEXT, DataRow::getType));
-        specs.add(new ColumnSpec("VALUE_A", "Valeur A", 120, Kind.NUMBER, DataRow::getValueA));
-        specs.add(new ColumnSpec("VALUE_B", "Valeur B", 120, Kind.NUMBER, DataRow::getValueB));
-        specs.add(new ColumnSpec("RT", "Temps réel", 110, Kind.NUMBER, DataRow::getRealtime));
+        specs.add(new ColumnSpec("ID", "ID", 90, Kind.TEXT, DataRow::idProperty));
+        specs.add(new ColumnSpec("NAME", "Nom", 180, Kind.TEXT, DataRow::nameProperty));
+        specs.add(new ColumnSpec("TYPE", "Type", 90, Kind.TEXT, DataRow::typeProperty));
+        specs.add(new ColumnSpec("VALUE_A", "Valeur A", 120, Kind.NUMBER, DataRow::valueAProperty));
+        specs.add(new ColumnSpec("VALUE_B", "Valeur B", 120, Kind.NUMBER, DataRow::valueBProperty));
+        specs.add(new ColumnSpec("RT", "Temps réel", 110, Kind.NUMBER, DataRow::realtimeProperty));
         return specs;
     }
 

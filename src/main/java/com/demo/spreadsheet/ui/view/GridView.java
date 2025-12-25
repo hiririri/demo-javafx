@@ -13,6 +13,8 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.value.ObservableValue;
 import javafx.scene.control.Button;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -41,6 +43,7 @@ public class GridView {
     private ColumnSpec activeSort;
     private boolean activeDescending;
     private boolean conditionalFormattingEnabled = true;
+    private boolean lastConditionalFormatting = true;
 
     public GridView(List<ColumnSpec> columnSpecs, Consumer<SortCommand> onSort, Consumer<ColumnFilterChange> onFilter) {
         Objects.requireNonNull(columnSpecs, "columnSpecs");
@@ -71,6 +74,7 @@ public class GridView {
         }
         this.conditionalFormattingEnabled = conditionalFormatting;
         tableView.refresh();
+        lastConditionalFormatting = conditionalFormatting;
     }
 
     private void buildColumns(List<ColumnSpec> specs) {
@@ -95,7 +99,12 @@ public class GridView {
             col.setCellValueFactory(cellData -> {
                 DataRow row = cellData.getValue();
                 Object value = row == null ? null : spec.getExtractor().apply(row);
-                return new javafx.beans.property.SimpleObjectProperty<>(value);
+                if (value instanceof ObservableValue<?> observable) {
+                    @SuppressWarnings("unchecked")
+                    ObservableValue<Object> ov = (ObservableValue<Object>) observable;
+                    return ov;
+                }
+                return new ReadOnlyObjectWrapper<>(value);
             });
             col.setCellFactory(c -> createCell(spec));
             tableView.getColumns().add(col);
