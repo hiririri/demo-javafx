@@ -4,6 +4,7 @@ module com.demo.spreadsheet {
     requires javafx.base;
     
     requires org.controlsfx.controls;
+    requires org.jfxtras.styles.jmetro;
 
     exports com.demo.spreadsheet;
     exports com.demo.spreadsheet.model;

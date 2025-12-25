@@ -18,6 +18,7 @@
         <maven.compiler.target>21</maven.compiler.target>
         <javafx.version>21.0.2</javafx.version>
         <controlsfx.version>11.2.1</controlsfx.version>
+        <jmetro.version>11.6.16</jmetro.version>
     </properties>
 
     <dependencies>
@@ -43,6 +44,13 @@
             <groupId>org.controlsfx</groupId>
             <artifactId>controlsfx</artifactId>
             <version>${controlsfx.version}</version>
+        </dependency>
+
+        <!-- JMetro theme -->
+        <dependency>
+            <groupId>org.jfxtras</groupId>
+            <artifactId>jmetro</artifactId>
+            <version>${jmetro.version}</version>
         </dependency>
 
 

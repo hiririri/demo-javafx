@@ -1,10 +1,5 @@
 package com.demo.spreadsheet;
 
-import com.demo.spreadsheet.model.DataRow;
-import com.demo.spreadsheet.service.CsvDataSource;
-import com.demo.spreadsheet.service.DataProvider;
-import com.demo.spreadsheet.service.RealtimeValueService;
-import com.demo.spreadsheet.ui.controller.GridController;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.net.URL;
@@ -12,12 +7,22 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Objects;
+
+import com.demo.spreadsheet.model.DataRow;
+import com.demo.spreadsheet.service.CsvDataSource;
+import com.demo.spreadsheet.service.DataProvider;
+import com.demo.spreadsheet.service.RealtimeValueService;
+import com.demo.spreadsheet.ui.controller.GridController;
+
 import javafx.application.Application;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import jfxtras.styles.jmetro.JMetro;
+import jfxtras.styles.jmetro.Style;
+
 
 public class SpreadsheetApp extends Application {
     private RealtimeValueService realtimeService;
@@ -26,9 +31,10 @@ public class SpreadsheetApp extends Application {
     public void start(Stage stage) throws Exception {
         ObservableList<DataRow> data = FXCollections.observableArrayList(loadRows());
 
+
         GridController controller = new GridController(data);
         Scene scene = new Scene(controller.getView(), 1200, 780);
-        Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+        new JMetro(Style.LIGHT).setScene(scene);
 
         stage.setTitle("Spreadsheet POC - JavaFX");
         stage.setScene(scene);
