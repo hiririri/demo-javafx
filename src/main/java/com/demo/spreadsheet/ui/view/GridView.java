@@ -13,7 +13,6 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
-import javafx.collections.FXCollections;
 import javafx.scene.control.Button;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -58,13 +57,19 @@ public class GridView {
         return tableView;
     }
 
-    public void refresh(List<DataRow> rows, Set<String> idsToHighlight, boolean conditionalFormatting) {
+    public void bindItems(javafx.collections.ObservableList<DataRow> items) {
+        tableView.setItems(items);
+    }
+
+    /**
+     * Refresh only styling/highlighting; avoids recreating the backing list.
+     */
+    public void refreshStyles(Set<String> idsToHighlight, boolean conditionalFormatting) {
         highlightedIds.clear();
         if (idsToHighlight != null) {
             highlightedIds.addAll(idsToHighlight);
         }
         this.conditionalFormattingEnabled = conditionalFormatting;
-        tableView.setItems(FXCollections.observableArrayList(rows));
         tableView.refresh();
     }
 

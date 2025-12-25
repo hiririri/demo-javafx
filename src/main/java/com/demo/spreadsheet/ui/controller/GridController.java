@@ -19,11 +19,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.geometry.Insets;
-import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.layout.BorderPane;
 import javafx.util.Duration;
@@ -33,6 +32,7 @@ import javafx.util.Duration;
  */
 public class GridController {
     private final FilteredList<DataRow> filteredData;
+    private final SortedList<DataRow> sortedData;
     private final List<ColumnSpec> columnSpecs;
     private final BorderPane root = new BorderPane();
     private final GridView gridView;
@@ -45,8 +45,11 @@ public class GridController {
 
     public GridController(ObservableList<DataRow> masterData) {
         this.filteredData = new FilteredList<>(masterData, row -> true);
+        this.sortedData = new SortedList<>(filteredData);
         this.columnSpecs = buildColumns();
         this.gridView = new GridView(columnSpecs, this::onColumnSortRequested, this::onColumnFilterChanged);
+        this.sortedData.setComparator(activeComparator);
+        this.gridView.bindItems(sortedData);
         buildUi();
         rebuildGrid(Collections.emptySet());
         gridView.setSortIndicator(mapSortKeyToColumn(state.sortKey()), state.sortDescending());
@@ -116,6 +119,7 @@ public class GridController {
         gridState.setSortDescending(state.sortDescending());
 
         filteredData.setPredicate(filterService.buildPredicate(gridState));
+        sortedData.setComparator(state.sortDescending() ? activeComparator.reversed() : activeComparator);
         rebuildGrid(Collections.emptySet());
     }
 
@@ -131,22 +135,10 @@ public class GridController {
     }
 
     private void rebuildGrid(Set<String> idsToHighlight) {
-        List<ColumnSpec> visibleCols = columnSpecs.stream()
-                .filter(ColumnSpec::isVisible)
-                .toList();
-
-        List<DataRow> rowsSnapshot = filteredData.stream()
-                .sorted(activeComparator)
-                .collect(Collectors.toCollection(ArrayList::new));
-
-        if (state.sortDescending()) {
-            Collections.reverse(rowsSnapshot);
-        }
-
-        gridView.refresh(rowsSnapshot, idsToHighlight, state.conditionalFormatting());
+        gridView.refreshStyles(idsToHighlight, state.conditionalFormatting());
         ColumnSpec activeSpec = mapSortKeyToColumn(state.sortKey());
         gridView.setSortIndicator(activeSpec, state.sortDescending());
-        toolbar.setRowCount(rowsSnapshot.size());
+        toolbar.setRowCount(sortedData.size());
     }
 
     private SortKey mapColumnToSortKey(ColumnSpec spec) {
