@@ -1,49 +1,53 @@
-.table-cell.row-typea {
-    -fx-background-color: rgba(0,120,215,0.15);
+.table-view .table-cell {
+    -fx-border-color: transparent rgba(0,0,0,0.10) rgba(0,0,0,0.10) rgba(0,0,0,0.10);
+    -fx-border-width: 0 1 1 1;
+    -fx-border-insets: 0;
+    -fx-padding: 6 8 6 8;
 }
 
-.table-cell.row-typeb {
-    -fx-background-color: rgba(156,39,176,0.15);
+.table-view .column-header,
+.table-view .nested-column-header,
+.table-view .filler {
+    -fx-border-color: transparent rgba(0,0,0,0.12) rgba(0,0,0,0.12) rgba(0,0,0,0.12);
+    -fx-border-width: 0 1 1 1;
+    -fx-border-insets: 0;
 }
 
-.table-cell.row-typec {
-    -fx-background-color: rgba(0,150,136,0.15);
+.table-view .table-cell.cell-typea {
+    -fx-background-color: -fx-control-inner-background, rgba(0,120,215,0.15);
+    -fx-background-insets: 0, 0;
 }
 
-.table-cell.value-high {
+.table-view .table-cell.cell-typeb {
+    -fx-background-color: -fx-control-inner-background, rgba(156,39,176,0.15);
+    -fx-background-insets: 0, 0;
+}
+
+.table-view .table-cell.cell-typec {
+    -fx-background-color: -fx-control-inner-background, rgba(0,150,136,0.15);
+    -fx-background-insets: 0, 0;
+}
+
+.table-view .table-cell.cell-val-high {
     -fx-text-fill: #b00020;
 }
 
-.table-cell.value-mid {
+.table-view .table-cell.cell-val-mid {
     -fx-text-fill: #8b5a00;
 }
 
-.table-cell.value-low {
+.table-view .table-cell.cell-val-low {
     -fx-text-fill: #0a5c2f;
 }
 
-.table-cell.rt-blink {
-    -fx-background-color: #fff4ce;
-    -fx-border-color: #ffb900;
-    -fx-border-width: 0 0 0 2px;
-}
-
-.table-cell.row-highlight {
+.table-view .table-cell.cell-highlight {
     -fx-border-color: orange;
     -fx-border-width: 0 0 0 3px;
 }
 
-/* Clean row separators */
-.table-row-cell {
-    -fx-border-color: transparent transparent #e5e7eb transparent;
-    -fx-border-width: 0 0 1px 0;
-}
-
-/* Clean header separators */
-.table-view .column-header,
-.table-view .filler {
-    -fx-border-color: transparent #cbd5e1 #d1d5db transparent;
-    -fx-border-width: 0 1px 1px 0;
-    -fx-border-insets: 0;
+.table-view .table-cell.cell-rt-blink {
+    -fx-background-color: #fff4ce;
+    -fx-border-color: #ffb900;
+    -fx-border-width: 0 0 0 2px;
 }
 
