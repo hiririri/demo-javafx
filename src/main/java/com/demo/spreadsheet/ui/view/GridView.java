@@ -29,10 +29,13 @@ import org.controlsfx.control.tableview2.TableView2;
  */
 public class GridView {
     private static final String[] STYLE_TAGS = new String[]{
-            "cell-number", "cell-text", "row-even", "row-odd",
+            "cell-number", "cell-text",
             "row-typea", "row-typeb", "row-typec",
-            "value-high", "value-mid", "value-low"
+            "value-high", "value-mid", "value-low",
+            "rt-blink", "row-highlight"
     };
+
+    private static final long REFRESH_THROTTLE_NANOS = 200_000_000L; // 200ms
 
     private final TableView2<DataRow> tableView = new TableView2<>();
     private final Set<String> highlightedIds = new HashSet<>();
@@ -76,7 +79,7 @@ public class GridView {
         this.conditionalFormattingEnabled = conditionalFormatting;
         boolean formattingChanged = conditionalFormatting != lastConditionalFormatting;
         long now = System.nanoTime();
-        boolean throttleExpired = (now - lastRefreshNanos) > 200_000_000L; // 200ms
+        boolean throttleExpired = (now - lastRefreshNanos) > REFRESH_THROTTLE_NANOS;
         if (formattingChanged || throttleExpired || !highlightedIds.isEmpty()) {
             tableView.refresh();
             lastRefreshNanos = now;
@@ -89,47 +92,67 @@ public class GridView {
         headerButtons.clear();
         filterFields.clear();
         for (ColumnSpec spec : specs) {
-            Button headerBtn = new Button(spec.header());
-            headerBtn.setMaxWidth(Double.MAX_VALUE);
-            TextField filterField = new TextField();
-            filterField.setPromptText("Filtre");
-            VBox.setVgrow(filterField, Priority.NEVER);
-
-            TableColumn2<DataRow, Object> col = new TableColumn2<>();
-            col.setText(null);
-            VBox headerBox = new VBox(2, headerBtn, filterField);
-            col.setGraphic(headerBox);
-            col.setPrefWidth(spec.prefWidth());
-            col.setSortable(true);
-            col.setUserData(spec);
-            col.visibleProperty().bindBidirectional(spec.visibleProperty());
-            col.setCellValueFactory(cellData -> {
-                DataRow row = cellData.getValue();
-                Object value = row == null ? null : spec.extractor().apply(row);
-                if (value instanceof ObservableValue<?> observable) {
-                    @SuppressWarnings("unchecked")
-                    ObservableValue<Object> ov = (ObservableValue<Object>) observable;
-                    return ov;
-                }
-                return new ReadOnlyObjectWrapper<>(value);
-            });
-            col.setCellFactory(c -> createCell(spec));
+            TableColumn2<DataRow, Object> col = createColumn(spec);
             tableView.getColumns().add(col);
-
-            headerButtons.put(spec, headerBtn);
-            filterFields.put(spec, filterField);
-            headerBtn.setOnAction(e -> {
-                boolean desc = (spec.equals(activeSort)) ? !activeDescending : false;
-                if (onSort != null) {
-                    onSort.accept(new SortCommand(spec, desc));
-                }
-            });
-            filterField.textProperty().addListener((obs, o, n) -> {
-                if (onFilter != null) {
-                    onFilter.accept(new ColumnFilterChange(spec, n == null ? "" : n));
-                }
-            });
         }
+    }
+
+    private TableColumn2<DataRow, Object> createColumn(ColumnSpec spec) {
+        Button headerBtn = buildHeaderButton(spec);
+        TextField filterField = buildFilterField();
+        VBox headerBox = new VBox(2, headerBtn, filterField);
+
+        TableColumn2<DataRow, Object> col = new TableColumn2<>();
+        col.setText(null);
+        col.setGraphic(headerBox);
+        col.setPrefWidth(spec.prefWidth());
+        col.setSortable(true);
+        col.setUserData(spec);
+        col.visibleProperty().bindBidirectional(spec.visibleProperty());
+        col.setCellValueFactory(cellData -> wrapExtractedValue(spec, cellData.getValue()));
+        col.setCellFactory(c -> createCell(spec));
+
+        headerButtons.put(spec, headerBtn);
+        filterFields.put(spec, filterField);
+        wireHeaderInteractions(spec, headerBtn, filterField);
+        return col;
+    }
+
+    private Button buildHeaderButton(ColumnSpec spec) {
+        Button headerBtn = new Button(spec.header());
+        headerBtn.setMaxWidth(Double.MAX_VALUE);
+        return headerBtn;
+    }
+
+    private TextField buildFilterField() {
+        TextField filterField = new TextField();
+        filterField.setPromptText("Filtre");
+        VBox.setVgrow(filterField, Priority.NEVER);
+        return filterField;
+    }
+
+    private void wireHeaderInteractions(ColumnSpec spec, Button headerBtn, TextField filterField) {
+        headerBtn.setOnAction(e -> {
+            boolean desc = (spec.equals(activeSort)) ? !activeDescending : false;
+            if (onSort != null) {
+                onSort.accept(new SortCommand(spec, desc));
+            }
+        });
+        filterField.textProperty().addListener((obs, o, n) -> {
+            if (onFilter != null) {
+                onFilter.accept(new ColumnFilterChange(spec, n == null ? "" : n));
+            }
+        });
+    }
+
+    private ObservableValue<Object> wrapExtractedValue(ColumnSpec spec, DataRow row) {
+        Object value = row == null ? null : spec.extractor().apply(row);
+        if (value instanceof ObservableValue<?> observable) {
+            @SuppressWarnings("unchecked")
+            ObservableValue<Object> ov = (ObservableValue<Object>) observable;
+            return ov;
+        }
+        return new ReadOnlyObjectWrapper<>(value);
     }
 
     private TableCell<DataRow, Object> createCell(ColumnSpec spec) {
@@ -165,25 +188,24 @@ public class GridView {
             }
 
             private void applyRowStyling(ColumnSpec spec, DataRow row) {
-                int index = getIndex();
-                getStyleClass().add((index % 2 == 0) ? "row-even" : "row-odd");
-
                 getStyleClass().add("row-" + row.getType().toLowerCase(Locale.ROOT));
 
-                String typeStyle = CellStyler.typeBackground(row.getType(), conditionalFormattingEnabled);
-                String numericStyle = (spec.dataType() == DataType.NUMBER)
-                        ? CellStyler.numericBand(toDouble(spec.extractor().apply(row)), conditionalFormattingEnabled)
+                String typeClass = CellStyler.typeClass(row.getType(), conditionalFormattingEnabled);
+                String numericClass = (spec.dataType() == DataType.NUMBER)
+                        ? CellStyler.numericClass(toDouble(spec.extractor().apply(row)), conditionalFormattingEnabled)
                         : "";
-                String blink = CellStyler.realtimeBlink(spec, row, highlightedIds);
+                String blinkClass = CellStyler.realtimeBlinkClass(spec, row, highlightedIds);
 
-                String style = CellStyler.concatStyles(typeStyle, numericStyle);
-                if (!blink.isEmpty()) {
-                    style = blink;
-                } else if (highlightedIds.contains(row.getId())) {
-                    style = CellStyler.concatStyles(style, "-fx-border-color: orange; -fx-border-width: 0 0 0 3px;");
+                if (!typeClass.isEmpty()) {
+                    getStyleClass().add(typeClass);
                 }
-                if (!style.isEmpty()) {
-                    setStyle(style);
+                // if (!numericClass.isEmpty()) {
+                //     getStyleClass().add(numericClass);
+                // }
+                if (!blinkClass.isEmpty()) {
+                    getStyleClass().add(blinkClass);
+                } else if (highlightedIds.contains(row.getId())) {
+                    getStyleClass().add("row-highlight");
                 }
             }
 

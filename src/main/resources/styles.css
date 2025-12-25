@@ -1,0 +1,49 @@
+.table-cell.row-typea {
+    -fx-background-color: rgba(0,120,215,0.15);
+}
+
+.table-cell.row-typeb {
+    -fx-background-color: rgba(156,39,176,0.15);
+}
+
+.table-cell.row-typec {
+    -fx-background-color: rgba(0,150,136,0.15);
+}
+
+.table-cell.value-high {
+    -fx-text-fill: #b00020;
+}
+
+.table-cell.value-mid {
+    -fx-text-fill: #8b5a00;
+}
+
+.table-cell.value-low {
+    -fx-text-fill: #0a5c2f;
+}
+
+.table-cell.rt-blink {
+    -fx-background-color: #fff4ce;
+    -fx-border-color: #ffb900;
+    -fx-border-width: 0 0 0 2px;
+}
+
+.table-cell.row-highlight {
+    -fx-border-color: orange;
+    -fx-border-width: 0 0 0 3px;
+}
+
+/* Clean row separators */
+.table-row-cell {
+    -fx-border-color: transparent transparent #e5e7eb transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+/* Clean header separators */
+.table-view .column-header,
+.table-view .filler {
+    -fx-border-color: transparent #cbd5e1 #d1d5db transparent;
+    -fx-border-width: 0 1px 1px 0;
+    -fx-border-insets: 0;
+}
+

@@ -36,6 +36,11 @@ public class SpreadsheetApp extends Application {
         Scene scene = new Scene(controller.getView(), 1200, 780);
         new JMetro(Style.LIGHT).setScene(scene);
 
+        URL css = getClass().getResource("/styles.css");
+        if (css != null) {
+            scene.getStylesheets().add(css.toExternalForm());
+        }
+
         stage.setTitle("Spreadsheet POC - JavaFX");
         stage.setScene(scene);
         stage.show();
