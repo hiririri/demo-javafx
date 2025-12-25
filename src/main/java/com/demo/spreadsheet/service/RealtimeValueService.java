@@ -1,12 +1,16 @@
 package com.demo.spreadsheet.service;
 
 import com.demo.spreadsheet.model.DataRow;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.util.Duration;
 
@@ -14,9 +18,15 @@ import javafx.util.Duration;
  * Periodically updates the "real-time" column with random data and notifies the UI.
  */
 public class RealtimeValueService {
-    private final Timeline timeline;
     private final ObservableList<DataRow> rows;
     private final double updateProbability;
+    private final long periodMillis;
+    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "realtime-updater");
+        t.setDaemon(true);
+        return t;
+    });
+    private volatile boolean running = false;
 
     private static final double DEFAULT_UPDATE_PROBABILITY = 0.35; // update ~35% of rows per tick
 
@@ -30,39 +40,51 @@ public class RealtimeValueService {
                                 Consumer<Set<String>> onTick) {
         this.rows = rows;
         this.updateProbability = Math.max(0.0, Math.min(1.0, updateProbability));
-        this.timeline = new Timeline(new KeyFrame(period, evt -> tick(onTick)));
-        this.timeline.setCycleCount(Timeline.INDEFINITE);
+        this.periodMillis = Math.max(200L, (long) period.toMillis());
+        scheduler.scheduleAtFixedRate(() -> tick(onTick), this.periodMillis, this.periodMillis, TimeUnit.MILLISECONDS);
+        running = true;
     }
 
     public void start() {
-        timeline.play();
+        // already started in constructor; no-op
     }
 
     public void stop() {
-        timeline.stop();
+        running = false;
+        scheduler.shutdownNow();
     }
 
     private void tick(Consumer<Set<String>> onTick) {
-        Set<String> touched = new HashSet<>();
+        if (!running || rows.isEmpty()) {
+            return;
+        }
+        // Do selection and value generation off the FX thread
+        List<Update> updates = new ArrayList<>();
         int updated = 0;
         for (DataRow row : rows) {
             if (ThreadLocalRandom.current().nextDouble() > updateProbability) {
                 continue;
             }
-            double newValue = ThreadLocalRandom.current().nextDouble(0, 100);
-            row.updateRealtime(newValue);
-            touched.add(row.getId());
+            updates.add(new Update(row, ThreadLocalRandom.current().nextDouble(0, 100)));
             updated++;
         }
         if (updated == 0 && !rows.isEmpty()) {
-            // ensure at least one change so UI can blink
             DataRow row = rows.get(ThreadLocalRandom.current().nextInt(rows.size()));
-            row.updateRealtime(ThreadLocalRandom.current().nextDouble(0, 100));
-            touched.add(row.getId());
+            updates.add(new Update(row, ThreadLocalRandom.current().nextDouble(0, 100)));
         }
-        if (onTick != null) {
-            onTick.accept(touched);
-        }
+
+        Platform.runLater(() -> {
+            Set<String> touched = new HashSet<>();
+            for (Update u : updates) {
+                u.row().updateRealtime(u.newValue());
+                touched.add(u.row().getId());
+            }
+            if (onTick != null && !touched.isEmpty()) {
+                onTick.accept(touched);
+            }
+        });
     }
+
+    private record Update(DataRow row, double newValue) {}
 }
 
