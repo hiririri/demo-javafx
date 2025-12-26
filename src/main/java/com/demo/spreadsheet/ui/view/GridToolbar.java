@@ -23,18 +23,18 @@ import javafx.scene.layout.Region;
  * Builds and manages the toolbar UI. Emits filter state changes to the controller.
  */
 public class GridToolbar {
-    private final List<ColumnSpec> columnSpecs;
+    private final List<ColumnSpec<?>> columnSpecs;
     private final Consumer<FilterState> onStateChanged;
     private final Runnable onReset;
 
     private FilterState state = FilterState.defaults();
-    private final javafx.scene.control.ChoiceBox<String> typeFilter = new javafx.scene.control.ChoiceBox<>();
+    private final ChoiceBox<String> typeFilter = new ChoiceBox<>();
     private final CheckBox conditionalFormatting = new CheckBox("Cond. format");
-    private final MenuButton columnsMenu = new MenuButton("Colonnes");
+    private final MenuButton columnsMenu = new MenuButton("Columns");
     private final Label statusLabel = new Label();
     private final HBox view;
 
-    public GridToolbar(List<ColumnSpec> columnSpecs,
+    public GridToolbar(List<ColumnSpec<?>> columnSpecs,
                        Consumer<FilterState> onStateChanged,
                        Runnable onReset) {
         this.columnSpecs = Objects.requireNonNull(columnSpecs);
@@ -60,16 +60,11 @@ public class GridToolbar {
         statusLabel.setText(count + " lignes");
     }
 
-    public void setSort(SortKey key, boolean descending) {
-        setState(state.withSortKey(key).withSortDescending(descending), true);
-        onStateChanged.accept(this.state);
-    }
-
     private HBox buildToolbar() {
-        typeFilter.setItems(FXCollections.observableArrayList("Tous", "TypeA", "TypeB", "TypeC"));
-        typeFilter.getSelectionModel().select("Tous");
+        typeFilter.setItems(FXCollections.observableArrayList("All", "TypeA", "TypeB", "TypeC"));
+        typeFilter.getSelectionModel().select("All");
         typeFilter.getSelectionModel().selectedItemProperty().addListener((obs, o, n) ->
-                updateState(state.withTypeFilter(n == null ? "Tous" : n)));
+                updateState(state.withTypeFilter(n == null ? "All" : n)));
 
         conditionalFormatting.setSelected(true);
         conditionalFormatting.selectedProperty().addListener((obs, o, n) ->
@@ -77,7 +72,7 @@ public class GridToolbar {
 
         buildColumnsMenu();
 
-        Button resetButton = new Button("Reset filtres");
+        Button resetButton = new Button("Reset filters");
         resetButton.setOnAction(e -> {
             setState(FilterState.defaults(), true);
             onReset.run();
@@ -98,7 +93,7 @@ public class GridToolbar {
                 new Separator(),
                 resetButton);
         toolbar.getStyleClass().add("tool-bar");
-        toolbar.setPadding(new javafx.geometry.Insets(6, 10, 6, 10));
+        toolbar.setPadding(new Insets(6, 10, 6, 10));
         return toolbar;
     }
 
@@ -106,7 +101,7 @@ public class GridToolbar {
         columnsMenu.getItems().clear();
         for (ColumnSpec spec : columnSpecs) {
             CheckMenuItem item = new CheckMenuItem(spec.header());
-            item.selectedProperty().bindBidirectional(spec.visibleProperty());
+            item.selectedProperty().bindBidirectional(spec.visible());
             item.setOnAction(e -> onStateChanged.accept(state));
             columnsMenu.getItems().add(item);
         }

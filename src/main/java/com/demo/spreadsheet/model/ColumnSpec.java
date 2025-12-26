@@ -7,29 +7,30 @@ import javafx.beans.property.SimpleBooleanProperty;
 /**
  * Column configuration to keep the UI descriptive and SOLID-friendly.
  */
-public record ColumnSpec(
-        String id,
-        String header,
-        int prefWidth,
-        DataType dataType,
-        Function<DataRow, ?> extractor,
-        BooleanProperty visible) {
+public record ColumnSpec<T>(String id,
+                         String header,
+                         int prefWitdh,
+                         DataType dataType,
+                         Function<DataRow, ObservableValue<T>> extractor,
+                         BooleanProperty visible) {
 
-    public enum DataType {
-        TEXT,
-        NUMBER
+    public ColumnSpec(String id, String header, int prefWitdh, DataType dataType, Function<DataRow, ObservableValue<T>> extractor) {
+        this(id, header, prefWitdh, dataType, extractor, new SimpleBooleanProperty(true));
     }
 
-    public ColumnSpec(String id, String header, int prefWidth, DataType dataType, Function<DataRow, ?> extractor) {
-        this(id, header, prefWidth, dataType, extractor, new SimpleBooleanProperty(true));
-    }
-
-    public BooleanProperty visibleProperty() {
-        return visible;
+    public ColumnSpec {
+        visible = new SimpleBooleanProperty(true);
     }
 
     public boolean isVisible() {
         return visible.get();
     }
+
+    public enum DataType {
+
+        STRING, DOUBLE, LONG, BOOLEAN;
+
+    }
+
 }
 

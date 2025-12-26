@@ -33,7 +33,7 @@ import javafx.util.Duration;
 public class GridController {
     private final FilteredList<DataRow> filteredData;
     private final SortedList<DataRow> sortedData;
-    private final List<ColumnSpec> columnSpecs;
+    private final List<ColumnSpec<?>> columnSpecs;
     private final BorderPane root = new BorderPane();
     private final GridView gridView;
     private final Set<String> highlightedIds = new HashSet<>();
@@ -41,18 +41,15 @@ public class GridController {
     private final GridFilterService filterService = new GridFilterService();
     private FilterState state = FilterState.defaults();
     private GridToolbar toolbar;
-    private Comparator<DataRow> activeComparator = SortKey.ID.comparator();
 
     public GridController(ObservableList<DataRow> masterData) {
         this.filteredData = new FilteredList<>(masterData, row -> true);
         this.sortedData = new SortedList<>(filteredData);
         this.columnSpecs = buildColumns();
-        this.gridView = new GridView(columnSpecs, this::onColumnSortRequested, this::onColumnFilterChanged);
-        this.sortedData.setComparator(activeComparator);
-        this.gridView.bindItems(sortedData);
+        this.gridView = new GridView(columnSpecs);
+        this.gridView.bindItems(sortedData, filteredData);
         buildUi();
         rebuildGrid(Collections.emptySet());
-        gridView.setSortIndicator(mapSortKeyToColumn(state.sortKey()), state.sortDescending());
     }
 
     public Parent getView() {
@@ -66,7 +63,7 @@ public class GridController {
 
         if (!idsToHighlight.isEmpty()) {
             // remove highlight after a short delay to create a blinking effect
-            javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(Duration.millis(650));
+            PauseTransition pause = new PauseTransition(Duration.millis(650));
             pause.setOnFinished(e -> {
                 highlightedIds.clear();
                 gridView.refreshStyles(Collections.emptySet(), state.conditionalFormatting());
@@ -84,23 +81,10 @@ public class GridController {
 
     private void onStateChanged(FilterState newState) {
         this.state = Objects.requireNonNullElse(newState, FilterState.defaults());
-        this.activeComparator = this.state.sortKey().comparator();
-        applyFilters();
     }
 
     private void resetColumns() {
-        columnSpecs.forEach(spec -> spec.visibleProperty().set(true));
-    }
-
-    private void onColumnSortRequested(SortCommand cmd) {
-        if (cmd == null || cmd.column() == null) {
-            return;
-        }
-        SortKey key = mapColumnToSortKey(cmd.column());
-        if (key == null) {
-            return;
-        }
-        toolbar.setSort(key, cmd.descending());
+        columnSpecs.forEach(spec -> spec.visible().set(true));
     }
 
     private void onColumnFilterChanged(ColumnFilterChange change) {
@@ -108,59 +92,23 @@ public class GridController {
             return;
         }
         gridState.getColumnFilters().put(change.column().id(), change.text().toLowerCase(Locale.ROOT));
-        applyFilters();
     }
 
-    private void applyFilters() {
-        String selectedType = state.typeFilter();
-        gridState.setTypeFilter(selectedType);
-        gridState.setConditionalFormatting(state.conditionalFormatting());
-        gridState.setSortKey(state.sortKey());
-        gridState.setSortDescending(state.sortDescending());
-
-        filteredData.setPredicate(filterService.buildPredicate(gridState));
-        sortedData.setComparator(state.sortDescending() ? activeComparator.reversed() : activeComparator);
-        rebuildGrid(Collections.emptySet());
-    }
-
-    private List<ColumnSpec> buildColumns() {
-        List<ColumnSpec> specs = new ArrayList<>();
-        specs.add(new ColumnSpec("ID", "ID", 90, DataType.TEXT, DataRow::idProperty));
-        specs.add(new ColumnSpec("NAME", "Nom", 180, DataType.TEXT, DataRow::nameProperty));
-        specs.add(new ColumnSpec("TYPE", "Type", 90, DataType.TEXT, DataRow::typeProperty));
-        specs.add(new ColumnSpec("VALUE_A", "Valeur A", 120, DataType.NUMBER, DataRow::valueAProperty));
-        specs.add(new ColumnSpec("VALUE_B", "Valeur B", 120, DataType.NUMBER, DataRow::valueBProperty));
-        specs.add(new ColumnSpec("RT", "Temps réel", 110, DataType.NUMBER, DataRow::realtimeProperty));
-        return specs;
+    private static List<ColumnSpec<?>> buildColumns() {
+        return List.of(
+                new ColumnSpec<>("ID", "ID", 90, DataType.STRING, DataRow::idProperty),
+                new ColumnSpec<>("NAME", "Name", 180, DataType.STRING, DataRow::nameProperty),
+                new ColumnSpec<>("TYPE", "Type", 90, DataType.STRING, DataRow::typeProperty),
+                new ColumnSpec<>("VALUE_A", "Value A", 120, DataType.DOUBLE, DataRow::valueAProperty),
+                new ColumnSpec<>("VALUE_B", "Value B", 120, DataType.DOUBLE, DataRow::valueBProperty),
+                new ColumnSpec<>("RT", "Real Time", 110, DataType.DOUBLE, DataRow::realTimeProperty)
+        );
     }
 
     private void rebuildGrid(Set<String> idsToHighlight) {
         gridView.refreshStyles(idsToHighlight, state.conditionalFormatting());
-        ColumnSpec activeSpec = mapSortKeyToColumn(state.sortKey());
-        gridView.setSortIndicator(activeSpec, state.sortDescending());
         toolbar.setRowCount(sortedData.size());
     }
 
-    private SortKey mapColumnToSortKey(ColumnSpec spec) {
-        return switch (spec.id()) {
-            case "ID" -> SortKey.ID;
-            case "NAME" -> SortKey.NAME;
-            case "TYPE" -> SortKey.TYPE;
-            case "VALUE_A" -> SortKey.VALUE_A;
-            case "VALUE_B" -> SortKey.VALUE_B;
-            case "RT" -> SortKey.RT;
-            default -> null;
-        };
-    }
-
-    private ColumnSpec mapSortKeyToColumn(SortKey key) {
-        if (key == null) {
-            return null;
-        }
-        return columnSpecs.stream()
-                .filter(c -> mapColumnToSortKey(c) == key)
-                .findFirst()
-                .orElse(null);
-    }
 }
 
